@@ -1,13 +1,14 @@
 【Skill 创作】My_SKILLS 
 
-这个仓库是我自用的 Claude Code 技能集合，目前有两个技能：
+这个仓库是我自用的 Claude Code 技能集合，目前有三个技能：
 
 | 技能 | 一句话 | 目录 |
 |---|---|---|
 | 软件说明书 | 读源码，替你把用户说明书写出来 | `software-manual/` |
 | PyInstaller 反编译 | 把打包好的 `.exe` 还原成可读源码 | `pyinstaller-decompile-skill/` |
+| 论文精读诊断与动态知识库维护 | 一次只问一个问题地精读论文，诊断理解并自动维护 Obsidian 知识库 | `read-paper/` |
 
-两个技能看着不搭边，其实是同一种东西：**把一段我反复做过、每次都踩同样坑的流程，固化成 AI 的约束**。
+几个技能看着不搭边，其实是同一种东西：**把一段我反复做过、每次都踩同样坑的流程，固化成 AI 的约束**。
 
 ---
 
@@ -25,11 +26,17 @@
 
 > 说明：这个技能是安全研究 / 逆向学习向的工具，用于分析自己或已获授权的程序。使用者请自行确认目标程序的使用授权。
 
+**论文精读诊断与动态知识库维护（read-paper）**
+
+发送论文文件或文本并说"用读论文 Skill 读这篇论文，一次只问一个问题，并更新我的知识库"，它会围绕问题定位、物理设定、输入输出、数据、网络、训练评价、泛化局限七个维度逐题提问：每次只问一个问题，你答完它先判断对错、指出具体错误、给出 1—3 句准确表述，再问下一题。论文结束后输出论文卡、理解诊断、知识库增量更新块、当前知识库摘要和下一步学习建议，并自动把论文笔记、方法/概念/主题节点、MOC 与当前知识库摘要写入你本地的 Obsidian Vault（`10_Papers/`、`20_Concepts/`、`30_Methods/`、`40_Topics/`、`00_MOC/`、`knowledge_base.md`），同时生成关系图谱增量。
+
+适合想让 AI 检验自己是否真正读懂一篇论文、同时把读过的论文沉淀成可检索知识图谱的人。
+
 ---
 
 2、使用场景
 
-这两个技能，分别对应我踩过的两类真实痛点。
+这几个技能，分别对应我踩过的几类真实痛点。
 
 **写文档的痛点**
 
@@ -43,7 +50,7 @@
 * **网上教程各说各话，版本对不上照抄就报错。** "pycdc 反编译 3.10" 这类说法满地都是，但没人告诉你它在异常处理上根本没实现，跑出来一半是废码。
 * **反编译产物错得很有规律，却没人系统整理过。** `None.`、`(lambda .0 = None: ...)`、`(:, i)` 这些怪东西，第一次见完全不知道是什么，第二次见才发现是同一个工具的老毛病。
 
-这两个技能做出来之后，省掉了这些动作：
+这几个技能做出来之后，省掉了这些动作：
 
 * 不用从零构思结构 → AI 读代码后自动梳理功能清单
 * 不用逐字推敲措辞 → AI 用一致风格输出中文文档
@@ -53,6 +60,8 @@
 * 不用在几千个第三方模块里翻找 → 启发式只挑出应用自己写的模块
 * 不用被一个坏函数拖垮整个模块 → 逐函数隔离反编译
 * 不用逐个手改反编译产物 → 四类机械修复一条命令批量跑
+* 不用自己出题检验是否读懂论文 → 一次一问，答完即判断、纠错，再追问下一题
+* 不用手动整理读过的论文 → 自动生成论文卡、Obsidian 笔记与可贴回的知识库摘要
 
 ---
 
@@ -138,11 +147,20 @@ pycdc（Decompyle++）对 Python 3.10 的异常处理操作码 **`JUMP_IF_NOT_EX
 
 技能里第 1 步专门做 **PyArmor 检测**（在 exe 或解包目录里搜 `_pytransform` / `pyarmor`）。未命中就直接走本技能；命中了就明确写"到此停止，本技能不覆盖"。**技能的价值不只是告诉你"怎么做"，也包括告诉你"什么做不了、在哪一步该停"。**
 
+### 3.3 论文精读诊断：先有权威文档，再落成技能
+
+这个技能的做法是"文档先行"：先把"怎么读论文、怎么提问、知识库长什么样、Obsidian 笔记和关系怎么建"写成一份唯一的权威文档，再按文档拆成 `SKILL.md` + `references/` + `assets/` 三部分实现。
+
+* **一次只问一个问题**：问题库覆盖七个维度，问完一个问题就停下等回答，答完按"判断 → 纠错 → 准确表述 → 下一问"回应，不替用户通读和复述论文。
+* **动态知识库而非摘要堆叠**：知识库的主线是"主题域 → 概念/方法 → 论文证据 → 掌握状态 → 易错点 → 缺口 → 下一步"，种子模块只是起点，允许新增主题、方法、应用和跨领域关系，也允许修正旧分类。
+* **Obsidian 图谱归档**：每篇论文按模板生成论文笔记，补齐方法、概念、主题节点和 MOC，论文之间直接互链而不是全连到 MOC，避免"星形毛球"。
+* **自动写入 Vault**：读完后自动把笔记写入 `10_Papers/`、`20_Concepts/`、`30_Methods/`、`40_Topics/`、`00_MOC/`，并把当前知识库摘要更新到 `knowledge_base.md`、增量记录只追加不删除；已存在的笔记先读再合并，保留手写内容。
+
 ---
 
 4、使用步骤
 
-两个技能都已内置在 Claude Code 技能系统中，直接对话即可触发。
+三个技能都已内置在 Claude Code 技能系统中，直接对话即可触发。
 
 安装：
 
@@ -150,12 +168,13 @@ pycdc（Decompyle++）对 Python 3.10 的异常处理操作码 **`JUMP_IF_NOT_EX
 git clone https://github.com/fanfantop1/My_SKILLS
 ```
 
-把 `software-manual/` 和 `pyinstaller-decompile-skill/` 两个目录放进你的 Claude Code skills 目录（通常是 `~/.claude/skills/`），重启会话即可。
+把 `software-manual/`、`pyinstaller-decompile-skill/` 和 `read-paper/` 三个目录放进你的 Claude Code skills 目录（通常是 `~/.claude/skills/`），重启会话即可。
 
 使用：
 
 * **软件说明书** —— 直接说"帮我写一份用户说明书"；文档写完后说 **"阅读代码，确认"**，它会逐项核对代码与文档是否一致。还可以说"换种说法"、"精简"来控制输出。
 * **PyInstaller 反编译** —— 说"帮我反编译这个 exe"或直接提"PyInstaller / pyc / 解包"，它会按 `SKILL.md` 的第 1 至 8 步走完整流程。技能自带两个脚本，需要 `pyinstaller`、`pycdc` 环境（技能里记录了实测可用的环境配置）。
+* **论文精读诊断** —— 发送论文文件或文本，说"用读论文 Skill 读这篇论文，一次只问一个问题，并更新我的知识库"。它逐题提问，读完输出论文卡、理解诊断、知识库增量、当前知识库摘要、下一步建议与 Obsidian 归档块，并自动写入 Obsidian Vault（默认根目录在 `SKILL.md` 中配置，可自行修改）。
 
 目录结构：
 
@@ -163,11 +182,19 @@ git clone https://github.com/fanfantop1/My_SKILLS
 My_SKILLS/
 ├── software-manual/
 │   └── SKILL.md                  # 9 条核心规则 + 工作流程 + 输出风格
-└── pyinstaller-decompile-skill/
-    ├── SKILL.md                  # 9 节完整流程（识别→提取→反编译→修复→验证）
-    └── scripts/
-        ├── extract_modules.py    # 提取应用模块为 .pyc（复用 CArchiveReader）
-        └── fix_artifacts.py      # 四类机械修复批量处理
+├── pyinstaller-decompile-skill/
+│   ├── SKILL.md                  # 9 节完整流程（识别→提取→反编译→修复→验证）
+│   └── scripts/
+│       ├── extract_modules.py    # 提取应用模块为 .pyc（复用 CArchiveReader）
+│       └── fix_artifacts.py      # 四类机械修复批量处理
+└── read-paper/
+    ├── SKILL.md                  # 逐题诊断流程 + 自动写入 Vault 规则
+    ├── references/
+    │   ├── question-bank.md      # 7 个维度的问题库
+    │   ├── output-formats.md     # 论文卡/诊断/知识库增量/摘要/下一步/Obsidian/图谱增量
+    │   ├── obsidian-archive.md   # 目录、命名、节点模板、关系规则、自动写入规范
+    │   └── example-taccari.md    # Taccari et al. (2022) 归档示例
+    └── assets/obsidian-templates/  # paper/method/concept/topic/moc/relation 模板
 ```
 
 ---
@@ -209,6 +236,7 @@ My_SKILLS/
 * 仓库地址：https://github.com/fanfantop1/My_SKILLS
 * 软件说明书：`software-manual/SKILL.md`
 * PyInstaller 反编译：`pyinstaller-decompile-skill/SKILL.md`
+* 论文精读诊断：`read-paper/SKILL.md`
 
 ---
 
